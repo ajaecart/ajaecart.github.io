@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아재의장바구니 🛒 상품 모음</title>
+<meta name="description" content="40대 직장인 아재가 퇴근길에 쿠팡 구경하다 멈춘 것들. 스레드 글의 번호로 찾아보세요.">
+<style>
+  :root{--bg:#f6f3ee;--card:#fff;--ink:#2a2622;--sub:#7a7268;--accent:#ff6a3d;--line:#e8e2d9}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.5}
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+  .notice{background:#2a2622;color:#f6f3ee;font-size:12.5px;padding:10px 16px;text-align:center}
+  header{padding:28px 4px 18px;text-align:center}
+  header .logo{font-size:44px}
+  header h1{font-size:24px;font-weight:800;letter-spacing:-.5px;margin-top:4px}
+  header p{color:var(--sub);font-size:14px;margin-top:6px}
+  .search{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 14px}
+  .search input{width:100%;font-size:17px;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;outline:none}
+  .search input:focus{border-color:var(--accent)}
+  .count{color:var(--sub);font-size:13px;margin:0 4px 10px}
+  .item{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+  .item.hit{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,106,61,.18)}
+  .thumb{position:relative;flex:0 0 92px;height:92px;border-radius:12px;overflow:hidden;background:#eee}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .no{position:absolute;left:6px;top:6px;background:var(--accent);color:#fff;font-weight:800;font-size:13px;padding:2px 8px;border-radius:999px}
+  .info{flex:1;min-width:0}
+  .info .name{font-size:15px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .info .memo{color:var(--sub);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .buy{display:inline-block;margin-top:8px;background:var(--ink);color:#fff;text-decoration:none;font-size:14px;font-weight:700;padding:8px 16px;border-radius:10px}
+  .empty{text-align:center;color:var(--sub);padding:40px 0}
+  footer{color:var(--sub);font-size:12px;text-align:center;margin-top:28px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="notice">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+<div class="wrap">
+  <header>
+    <div class="logo">🧔🛒</div>
+    <h1>아재의장바구니</h1>
+    <p>퇴근길에 쿠팡 구경하다 멈춘 것들<br>스레드 글에 나온 <b>번호</b>로 찾아보세요</p>
+  </header>
+  <div class="search"><input id="q" type="search" inputmode="search" placeholder="🔍 번호나 상품명 (예: 1, 가습기)"></div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+  <footer>
+    이 페이지의 링크는 쿠팡 파트너스 링크이며, 구매 시 일정액의 수수료를 제공받습니다.<br>
+    가격·재고는 쿠팡에서 수시로 바뀔 수 있어요.<br>
+    © 아재의장바구니 · <a href="https://www.threads.com/@ajae.cart" style="color:inherit">@ajae.cart</a>
+  </footer>
+</div>
+<script>
+let items=[];
+const $=s=>document.querySelector(s);
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+  const q=$("#q").value.trim();
+  let shown=items, exact=null;
+  if(q){
+    const n=q.replace(/[^0-9]/g,"");
+    if(n && n===q.replace(/번/g,"")){ exact=Number(n); shown=items.filter(i=>i.no===exact); }
+    else shown=items.filter(i=>(i.name+" "+(i.memo||"")).toLowerCase().includes(q.toLowerCase()));
+  }
+  $("#count").textContent=q?`검색 결과 ${shown.length}개`:`전체 ${items.length}개 · 최신순`;
+  $("#list").innerHTML=shown.length?shown.map(i=>`
+    <div class="item${exact===i.no?" hit":""}" id="n${i.no}">
+      <div class="thumb"><img loading="lazy" src="${esc(i.image)}" alt="${esc(i.name)}"><span class="no">${i.no}번</span></div>
+      <div class="info">
+        <div class="name">${esc(i.name)}</div>
+        ${i.memo?`<div class="memo">${esc(i.memo)}</div>`:""}
+        <a class="buy" href="${esc(i.link)}" target="_blank" rel="sponsored noopener">쿠팡에서 보기 →</a>
+      </div>
+    </div>`).join(""):`<div class="empty">그 번호는 아직 없어요 😅</div>`;
+}
+fetch("products.json?"+Date.now()).then(r=>r.json()).then(d=>{
+  items=d.sort((a,b)=>b.no-a.no);
+  const h=location.hash.replace("#","");
+  if(h){$("#q").value=h;}
+  render();
+});
+$("#q").addEventListener("input",render);
+</script>
+</body>
+</html>
